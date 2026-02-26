@@ -66,10 +66,12 @@ Nunca debería devolver hash,password seguimientos de pila o detalles del almace
 
 **Resultado observado**
 - Porque el payload admin'--es un intento clásico para romper una consulta tipo SQL:
+```java
 SELECCIONAR * DE usuarios DONDE nombre de usuario = '<u>' Y contraseña = '<p>';  DE usuarios 
 DONDE nombre de usuario = '<u>' Y contraseña = '<p>' ;   
 Cuando entra: u = admin'--queda algo así:
 DONDE nombre de usuario = 'admin'--' Y contraseña = '...';nombre de usuario = 'admin' --' Y contraseña = '...'; 
+```
 El -- comenta el resto y puede:
 bypassear la contraseña (iniciar sesión sin contraseña),
 permitir enumeración de usuarios,
@@ -79,8 +81,10 @@ la aplicación está aceptando cadenas maliciosas,
 el comportamiento sugiere que la consulta se arma de forma insegura (o al menos que no hay validaciones/escape),
 y además filtra hashen la respuesta.
 
+
 **Por qué es peligroso**
 - Porque el payload admin'--es un intento clásico para romper una consulta tipo SQL:
+```java
 
 SELECCIONAR * DE usuarios DONDE nombre de usuario = '<u>' Y contraseña = '<p>';  DE usuarios 
 DONDE nombre de usuario = '<u>' Y contraseña = '<p>' ;   
@@ -88,6 +92,7 @@ DONDE nombre de usuario = '<u>' Y contraseña = '<p>' ;
 Cuando entra: u = admin'--queda algo así:
 
 DONDE nombre de usuario = 'admin'--' Y contraseña = '...';nombre de usuario = 'admin
+```
 
 ---
 
@@ -101,10 +106,12 @@ DONDE nombre de usuario = 'admin'--' Y contraseña = '...';nombre de usuario = '
 ![Evidencia](../ADR/img/4.jpeg)
 
 **¿Cuál fue rechazado?**
-- Rechazado: p=123 → en tu captura responde{"ok": false}
+
+```java
+Rechazado: p=123 → en tu captura responde{"ok": false}
 Aceptado: p=1234 → en tu captura responde{"ok": true, "user": "test"}
 Conclusión: la regla parece ser longitud mínima 4 .
-
+```
 **¿Es suficiente esa validación?**
 - No del todo: además de longitud mínima, se recomienda:
   - complejidad (clases de caracteres),
