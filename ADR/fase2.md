@@ -50,6 +50,11 @@
 exponen que el sistema está hasheando (y por ende sugiere el algoritmo/forma de manejo de contraseña),
 permite ataques offline (diccionario/fuerza bruta) sobre hashes,
 facilitar a un atacante entender la lógica de autenticación.
+No.
+Un inicio de sesión debería regresar como mucho:
+un token (JWT/session id) + caducidad, o
+un perfil mínimo (sin contraseña, sin hash, sin detalles internos).
+Nunca debería devolver hash,password seguimientos de pila o detalles del almacenamiento.
 
 ---
 
@@ -60,7 +65,19 @@ facilitar a un atacante entender la lógica de autenticación.
 ![Evidencia](../ADR/img/2.jpeg)
 
 **Resultado observado**
-- (Describe: ¿autenticó sin password? ¿error SQL? ¿devolvió 200?)
+- Porque el payload admin'--es un intento clásico para romper una consulta tipo SQL:
+SELECCIONAR * DE usuarios DONDE nombre de usuario = '<u>' Y contraseña = '<p>';  DE usuarios 
+DONDE nombre de usuario = '<u>' Y contraseña = '<p>' ;   
+Cuando entra: u = admin'--queda algo así:
+DONDE nombre de usuario = 'admin'--' Y contraseña = '...';nombre de usuario = 'admin' --' Y contraseña = '...'; 
+El -- comenta el resto y puede:
+bypassear la contraseña (iniciar sesión sin contraseña),
+permitir enumeración de usuarios,
+abrir la puerta a exfiltración o manipulación de datos si hay más puntos finales vulnerables.
+Aunque en tu prueba no logró entrar , sigue siendo crítico porque:
+la aplicación está aceptando cadenas maliciosas,
+el comportamiento sugiere que la consulta se arma de forma insegura (o al menos que no hay validaciones/escape),
+y además filtra hashen la respuesta.
 
 **Por qué es peligroso**
 - Porque el payload admin'--es un intento clásico para romper una consulta tipo SQL:
@@ -84,7 +101,9 @@ DONDE nombre de usuario = 'admin'--' Y contraseña = '...';nombre de usuario = '
 ![Evidencia](../ADR/img/4.jpeg)
 
 **¿Cuál fue rechazado?**
-- (Escribe cuál respondió error)
+- Rechazado: p=123 → en tu captura responde{"ok": false}
+Aceptado: p=1234 → en tu captura responde{"ok": true, "user": "test"}
+Conclusión: la regla parece ser longitud mínima 4 .
 
 **¿Es suficiente esa validación?**
 - No del todo: además de longitud mínima, se recomienda:
@@ -96,10 +115,3 @@ DONDE nombre de usuario = 'admin'--' Y contraseña = '...';nombre de usuario = '
 
 ---
 
-## Comandos rápidos para evidencias (archivo + línea)
-
-```bash
-grep -RniE "Statement|createStatement\\(|executeQuery\\(|SELECT \\*|\"\\s*\\+\\s*.*(u|p|user|pass)|WHERE.*'\\s*\\+|--" app
-grep -RniE "password|pass|pwd|md5|sha1|bcrypt|hash|salt|println\\(|log\\.|System\\.out" app
-grep -RniE "jdbc:|postgres|root|admin|12345|password=|user=|POSTGRES_" .
-grep -RniE "@RestController|@Controller|@RequestMapping|@PostMapping|@GetMapping" app

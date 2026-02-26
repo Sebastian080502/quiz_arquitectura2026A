@@ -7,8 +7,7 @@
 
 ---
 
-## 3) `ADR/001-template.md` (completado en contenido, listo para pegar)
-
+## 3) `ADR/001-template.md` 
 
 
 ```md
